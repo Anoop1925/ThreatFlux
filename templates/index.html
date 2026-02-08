@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ThreatFlux - Cyber Threat Intelligence Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <h1 class="logo">
+                    <span class="logo-icon">🛡️</span>
+                    ThreatFlux
+                </h1>
+                <p class="subtitle">AI-Based Cyber Threat Intelligence Dashboard</p>
+            </div>
+            <div class="header-status">
+                <span class="status-indicator" id="statusIndicator">
+                    <span class="status-dot"></span>
+                    Live
+                </span>
+                <span class="last-update" id="lastUpdate">Updated just now</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="main-content">
+        <div class="container">
+            
+            <!-- Summary Cards -->
+            <section class="summary-section">
+                <h2 class="section-title">Threat Overview</h2>
+                <div class="summary-cards">
+                    <!-- Total Requests -->
+                    <div class="card summary-card">
+                        <div class="card-icon blue">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2v20M2 12h20"/>
+                            </svg>
+                        </div>
+                        <div class="card-content">
+                            <p class="card-label">Total Requests</p>
+                            <h3 class="card-value" id="totalRequests">0</h3>
+                        </div>
+                    </div>
+
+                    <!-- Threats Detected -->
+                    <div class="card summary-card">
+                        <div class="card-icon red">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
+                                <line x1="12" y1="9" x2="12" y2="13"/>
+                                <line x1="12" y1="17" x2="12.01" y2="17"/>
+                            </svg>
+                        </div>
+                        <div class="card-content">
+                            <p class="card-label">Threats Detected</p>
+                            <h3 class="card-value" id="threatsDetected">0</h3>
+                        </div>
+                    </div>
+
+                    <!-- Most Active IP -->
+                    <div class="card summary-card">
+                        <div class="card-icon yellow">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
+                                <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
+                            </svg>
+                        </div>
+                        <div class="card-content">
+                            <p class="card-label">Most Active IP</p>
+                            <h3 class="card-value small" id="mostActiveIP">N/A</h3>
+                        </div>
+                    </div>
+
+                    <!-- Highest Risk -->
+                    <div class="card summary-card">
+                        <div class="card-icon purple">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 2l9 4.5v6c0 5.25-3.75 10.5-9 12-5.25-1.5-9-6.75-9-12v-6L12 2z"/>
+                            </svg>
+                        </div>
+                        <div class="card-content">
+                            <p class="card-label">Highest Risk Score</p>
+                            <h3 class="card-value" id="highestRisk">0</h3>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Charts Section -->
+            <section class="charts-section">
+                <div class="charts-grid">
+                    <!-- Timeline Chart -->
+                    <div class="card chart-card">
+                        <h3 class="card-title">Requests Over Time</h3>
+                        <div class="chart-container">
+                            <canvas id="timelineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Attack Distribution Chart -->
+                    <div class="card chart-card">
+                        <h3 class="card-title">Attack Type Distribution</h3>
+                        <div class="chart-container">
+                            <canvas id="distributionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Threats Table -->
+            <section class="table-section">
+                <div class="card table-card">
+                    <div class="table-header">
+                        <h3 class="card-title">Live Threat Feed</h3>
+                        <button class="refresh-btn" onclick="refreshData()">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0118.8-4.3M22 12.5a10 10 0 01-18.8 4.2"/>
+                            </svg>
+                            Refresh
+                        </button>
+                    </div>
+                    <div class="table-wrapper">
+                        <table class="threats-table">
+                            <thead>
+                                <tr>
+                                    <th>Timestamp</th>
+                                    <th>Source IP</th>
+                                    <th>Attack Type</th>
+                                    <th>ML Prediction</th>
+                                    <th>Confidence</th>
+                                    <th>Risk Score</th>
+                                </tr>
+                            </thead>
+                            <tbody id="threatsTableBody">
+                                <!-- Data will be loaded dynamically -->
+                                <tr>
+                                    <td colspan="6" class="loading">Loading threats...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2026 ThreatFlux | Final Year Computer Engineering Project</p>
+            <p class="footer-tech">Powered by Machine Learning & AI</p>
+        </div>
+    </footer>
+
+    <!-- Chart.js Library -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Main JavaScript -->
+    <script>
+        // Configuration
+        const API_BASE_URL = '';
+        const REFRESH_INTERVAL = 30000; // 30 seconds
+
+        // Charts
+        let timelineChart = null;
+        let distributionChart = null;
+
+        // Utility: Format timestamp
+        function formatTimestamp(timestamp) {
+            const date = new Date(timestamp);
+            return date.toLocaleString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // Utility: Get risk badge class
+        function getRiskClass(score) {
+            if (score >= 80) return 'risk-critical';
+            if (score >= 60) return 'risk-high';
+            if (score >= 40) return 'risk-medium';
+            return 'risk-low';
+        }
+
+        // Fetch statistics
+        async function fetchStatistics() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/statistics`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    const data = result.data;
+                    document.getElementById('totalRequests').textContent = data.total_requests || 0;
+                    document.getElementById('threatsDetected').textContent = data.threats_detected || 0;
+                    document.getElementById('mostActiveIP').textContent = data.most_active_ip || 'N/A';
+                    document.getElementById('highestRisk').textContent = data.highest_risk || 0;
+                }
+            } catch (error) {
+                console.error('Error fetching statistics:', error);
+            }
+        }
+
+        // Fetch threats
+        async function fetchThreats() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/threats?limit=50`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    updateThreatsTable(result.data);
+                }
+            } catch (error) {
+                console.error('Error fetching threats:', error);
+                document.getElementById('threatsTableBody').innerHTML = 
+                    '<tr><td colspan="6" class="error">Error loading threats</td></tr>';
+            }
+        }
+
+        // Update threats table
+        function updateThreatsTable(threats) {
+            const tbody = document.getElementById('threatsTableBody');
+            
+            if (!threats || threats.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="no-data">No threats detected yet</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = threats.map(threat => `
+                <tr>
+                    <td>${formatTimestamp(threat.timestamp)}</td>
+                    <td><code>${threat.source_ip}</code></td>
+                    <td><span class="attack-type">${threat.attack_type}</span></td>
+                    <td><span class="prediction ${threat.ml_prediction === 'Attack' ? 'pred-attack' : 'pred-benign'}">${threat.ml_prediction || 'N/A'}</span></td>
+                    <td>${threat.confidence ? (threat.confidence * 100).toFixed(1) + '%' : 'N/A'}</td>
+                    <td><span class="risk-badge ${getRiskClass(threat.risk_score || 0)}">${threat.risk_score ? threat.risk_score.toFixed(1) : 'N/A'}</span></td>
+                </tr>
+            `).join('');
+        }
+
+        // Fetch timeline data
+        async function fetchTimeline() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/timeline`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    updateTimelineChart(result.data);
+                }
+            } catch (error) {
+                console.error('Error fetching timeline:', error);
+            }
+        }
+
+        // Update timeline chart
+        function updateTimelineChart(data) {
+            const ctx = document.getElementById('timelineChart').getContext('2d');
+            
+            if (timelineChart) {
+                timelineChart.destroy();
+            }
+
+            timelineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.timestamps.map(t => {
+                        const date = new Date(t);
+                        return date.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: '2-digit' });
+                    }),
+                    datasets: [{
+                        label: 'Requests',
+                        data: data.counts,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: { beginAtZero: true }
+                    }
+                }
+            });
+        }
+
+        // Fetch attack distribution
+        async function fetchDistribution() {
+            try {
+                const response = await fetch(`${API_BASE_URL}/api/attack-distribution`);
+                const result = await response.json();
+                
+                if (result.success) {
+                    updateDistributionChart(result.data);
+                }
+            } catch (error) {
+                console.error('Error fetching distribution:', error);
+            }
+        }
+
+        // Update distribution chart
+        function updateDistributionChart(data) {
+            const ctx = document.getElementById('distributionChart').getContext('2d');
+            
+            if (distributionChart) {
+                distributionChart.destroy();
+            }
+
+            const colors = [
+                '#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'
+            ];
+
+            distributionChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.labels,
+                    datasets: [{
+                        data: data.values,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#1a1d29'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#e5e7eb' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Refresh all data
+        async function refreshData() {
+            document.getElementById('lastUpdate').textContent = 'Refreshing...';
+            
+            await Promise.all([
+                fetchStatistics(),
+                fetchThreats(),
+                fetchTimeline(),
+                fetchDistribution()
+            ]);
+            
+            document.getElementById('lastUpdate').textContent = 'Updated just now';
+        }
+
+        // Initialize dashboard
+        async function initDashboard() {
+            console.log('Initializing ThreatFlux Dashboard...');
+            await refreshData();
+            
+            // Auto-refresh
+            setInterval(refreshData, REFRESH_INTERVAL);
+        }
+
+        // Start when DOM is ready
+        document.addEventListener('DOMContentLoaded', initDashboard);
+    </script>
+</body>
+</html>
