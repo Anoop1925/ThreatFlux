@@ -390,6 +390,65 @@ body {
     color: #6ee7b7;
 }
 
+/* ML Badge (Header) */
+.ml-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(59, 130, 246, 0.15));
+    border: 1px solid rgba(139, 92, 246, 0.4);
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #c4b5fd;
+    cursor: help;
+    animation: pulse-ml 3s ease-in-out infinite;
+}
+
+@keyframes pulse-ml {
+    0%, 100% {
+        box-shadow: 0 0 8px rgba(139, 92, 246, 0.3);
+    }
+    50% {
+        box-shadow: 0 0 16px rgba(139, 92, 246, 0.6);
+    }
+}
+
+/* Confidence Badges */
+.confidence-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: help;
+}
+
+.conf-high {
+    background: rgba(16, 185, 129, 0.2);
+    color: #6ee7b7;
+    border: 1px solid rgba(16, 185, 129, 0.4);
+}
+
+.conf-medium {
+    background: rgba(59, 130, 246, 0.2);
+    color: #93c5fd;
+    border: 1px solid rgba(59, 130, 246, 0.4);
+}
+
+.conf-low {
+    background: rgba(245, 158, 11, 0.2);
+    color: #fcd34d;
+    border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.conf-very-low {
+    background: rgba(239, 68, 68, 0.2);
+    color: #fca5a5;
+    border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
 .loading, .error, .no-data {
     text-align: center;
     padding: 40px !important;

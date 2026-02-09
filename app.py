@@ -14,7 +14,7 @@ import random
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 
 from src.supabase_client import SupabaseClient
-from src.predictor import ThreatPredictor, predict_from_placeholder
+from src.predictor import ThreatPredictor, predict_from_attack_metadata
 
 # Initialize Flask app
 app = Flask(__name__)
@@ -199,8 +199,8 @@ def predict_threat():
                 'error': 'No event data provided'
             }), 400
         
-        # Make prediction
-        prediction = predict_from_placeholder(event_data)
+        # Make ML-based prediction using feature mapping
+        prediction = predict_from_attack_metadata(event_data)
         
         return jsonify({
             'success': True,
@@ -221,6 +221,93 @@ def health_check():
         'model_loaded': predictor.is_loaded,
         'timestamp': datetime.utcnow().isoformat()
     })
+
+
+@app.route('/api/kali/attack', methods=['POST'])
+def receive_kali_attack():
+    """
+    API endpoint for Kali Linux to send attack data
+    Performs real ML inference and stores in database
+    
+    Request body:
+        {
+            "attack_type": "DDoS" | "Port Scan" | "Brute Force" | "SQL Injection" | "XSS" | etc.,
+            "source_ip": "192.168.1.100",
+            "destination_ip": "10.0.0.1",
+            "timestamp": "2026-02-09T14:30:00" (optional, defaults to now),
+            "description": "Optional description"
+        }
+    
+    Returns:
+        JSON with ML prediction and storage confirmation
+    """
+    try:
+        attack_data = request.json
+        
+        if not attack_data:
+            return jsonify({
+                'success': False,
+                'error': 'No attack data provided'
+            }), 400
+        
+        # Validate required fields
+        if 'attack_type' not in attack_data or 'source_ip' not in attack_data:
+            return jsonify({
+                'success': False,
+                'error': 'Missing required fields: attack_type, source_ip'
+            }), 400
+        
+        # Add timestamp if not provided
+        if 'timestamp' not in attack_data:
+            attack_data['timestamp'] = datetime.utcnow().isoformat()
+        
+        # Perform ML inference using feature mapping
+        print(f"🔍 Analyzing attack: {attack_data['attack_type']} from {attack_data['source_ip']}")
+        prediction = predict_from_attack_metadata(attack_data)
+        
+        # Prepare event for storage
+        event = {
+            'timestamp': attack_data['timestamp'],
+            'source_ip': attack_data['source_ip'],
+            'destination_ip': attack_data.get('destination_ip', '10.0.0.1'),
+            'attack_type': attack_data['attack_type'],
+            'description': attack_data.get('description', f"Attack from Kali Linux: {attack_data['attack_type']}"),
+            'ml_prediction': prediction['prediction'],
+            'confidence': prediction['confidence'],
+            'risk_score': prediction['risk_score']
+        }
+        
+        # Store in database
+        stored_event = db_client.insert_attack_event(event)
+        
+        if stored_event:
+            print(f"✅ Attack stored with ML prediction: {prediction['prediction']} ({prediction['confidence']:.1%} confidence)")
+            return jsonify({
+                'success': True,
+                'message': 'Attack analyzed and stored',
+                'data': {
+                    'event_id': stored_event.get('id'),
+                    'ml_prediction': prediction['prediction'],
+                    'confidence': prediction['confidence'],
+                    'attack_probability': prediction['attack_probability'],
+                    'benign_probability': prediction['benign_probability'],
+                    'risk_score': prediction['risk_score'],
+                    'stored_at': stored_event.get('timestamp')
+                }
+            })
+        else:
+            return jsonify({
+                'success': False,
+                'error': 'Failed to store attack in database',
+                'prediction': prediction
+            }), 500
+            
+    except Exception as e:
+        print(f"❌ Error processing Kali attack: {e}")
+        return jsonify({
+            'success': False,
+            'error': str(e)
+        }), 500
 
 
 # Demo data generator (for testing without Supabase)
@@ -250,8 +337,8 @@ def generate_demo_data():
                 'description': 'Simulated attack from Kali Linux'
             }
             
-            # Get ML prediction
-            prediction = predict_from_placeholder(event)
+            # Get real ML prediction using feature mapping
+            prediction = predict_from_attack_metadata(event)
             
             # Add prediction fields
             event['ml_prediction'] = prediction['prediction']

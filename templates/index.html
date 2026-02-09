@@ -19,6 +19,13 @@
                 <p class="subtitle">AI-Based Cyber Threat Intelligence Dashboard</p>
             </div>
             <div class="header-status">
+                <span class="ml-badge" title="Real ML Inference Active">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="10"/>
+                        <path d="M12 6v6l4 2"/>
+                    </svg>
+                    ML Active
+                </span>
                 <span class="status-indicator" id="statusIndicator">
                     <span class="status-dot"></span>
                     Live
@@ -235,16 +242,41 @@
                 return;
             }
 
-            tbody.innerHTML = threats.map(threat => `
+            tbody.innerHTML = threats.map(threat => {
+                const confidence = threat.confidence || 0;
+                const riskScore = threat.risk_score || 0;
+                const mlPrediction = threat.ml_prediction || 'N/A';
+                const confidencePercent = (confidence * 100).toFixed(1);
+                
+                // Add confidence class based onlevel
+                let confidenceClass = '';
+                if (confidence >= 0.9) confidenceClass = 'conf-high';
+                else if (confidence >= 0.7) confidenceClass = 'conf-medium';
+                else if (confidence >= 0.5) confidenceClass = 'conf-low';
+                else confidenceClass = 'conf-very-low';
+                
+                return `
                 <tr>
                     <td>${formatTimestamp(threat.timestamp)}</td>
                     <td><code>${threat.source_ip}</code></td>
                     <td><span class="attack-type">${threat.attack_type}</span></td>
-                    <td><span class="prediction ${threat.ml_prediction === 'Attack' ? 'pred-attack' : 'pred-benign'}">${threat.ml_prediction || 'N/A'}</span></td>
-                    <td>${threat.confidence ? (threat.confidence * 100).toFixed(1) + '%' : 'N/A'}</td>
-                    <td><span class="risk-badge ${getRiskClass(threat.risk_score || 0)}">${threat.risk_score ? threat.risk_score.toFixed(1) : 'N/A'}</span></td>
+                    <td>
+                        <span class="prediction ${mlPrediction === 'Attack' ? 'pred-attack' : 'pred-benign'}">
+                            ${mlPrediction}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="confidence-badge ${confidenceClass}" title="ML Confidence from XGBoost Model">
+                            ${confidencePercent}%
+                        </span>
+                    </td>
+                    <td>
+                        <span class="risk-badge ${getRiskClass(riskScore)}" title="Risk Score: ${riskScore.toFixed(1)}/100">
+                            ${riskScore.toFixed(1)}
+                        </span>
+                    </td>
                 </tr>
-            `).join('');
+            `}).join('');
         }
 
         // Fetch timeline data

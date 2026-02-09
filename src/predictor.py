@@ -149,26 +149,30 @@ class ThreatPredictor:
         return round(risk_score, 2)
 
 
-def predict_from_placeholder(attack_event):
+def predict_from_attack_metadata(attack_event):
     """
-    Make prediction for attack event with placeholder features
+    Make ML-based prediction for attack event using real feature mapping
     
-    Since live Kali attacks are not parsed into dataset features,
-    this function generates placeholder feature values and uses
-    the attack type to influence the risk score.
+    Converts attack metadata into CICIDS2017-like features and
+    runs XGBoost model inference to get real predictions.
     
     Args:
         attack_event: Dictionary with attack event data
-                     (timestamp, source_ip, attack_type, etc.)
+                     {attack_type, source_ip, destination_ip, timestamp, ...}
     
     Returns:
-        Dictionary with prediction results
+        Dictionary with ML prediction results
+        {prediction, prediction_label, confidence, attack_probability, 
+         benign_probability, risk_score}
     """
+    from src.feature_mapper import FeatureMapper
+    
     # Initialize predictor
-    predictor = ThreatPredictor()
+    predictor = ThreatPredictor(model_path='backend/model.pkl')
     
     if not predictor.load_model():
         # Fallback if model not loaded
+        print("⚠ Warning: ML model not loaded, using fallback prediction")
         return {
             'prediction': 'Attack',
             'prediction_label': 1,
@@ -178,20 +182,17 @@ def predict_from_placeholder(attack_event):
             'risk_score': 75.0
         }
     
-    # Generate placeholder features
-    # In a real system, these would come from packet analysis
-    num_features = len(predictor.feature_columns) if predictor.feature_columns else 78
+    # Map attack metadata to CICIDS features
+    mapper = FeatureMapper()
+    feature_dict = mapper.map_attack_to_features(attack_event)
     
-    # Create semi-random but consistent features based on attack type
-    np.random.seed(hash(attack_event.get('attack_type', 'unknown')) % 2**32)
+    # Convert to ordered array matching model's expected features
+    feature_array = [feature_dict[col] for col in predictor.feature_columns]
     
-    # Generate features that lean towards "attack" classification
-    placeholder_features = np.random.uniform(0.3, 0.9, num_features)
+    # Make ML prediction
+    result = predictor.predict_single(feature_array)
     
-    # Make prediction
-    result = predictor.predict_single(placeholder_features)
-    
-    # Calculate risk score
+    # Calculate risk score using ML confidence
     risk_score = predictor.get_risk_score(
         attack_event.get('attack_type', 'unknown'),
         result['attack_probability']
@@ -202,34 +203,59 @@ def predict_from_placeholder(attack_event):
     return result
 
 
+# Keep old function name for backward compatibility
+def predict_from_placeholder(attack_event):
+    """
+    Backward compatibility wrapper
+    Now uses real ML inference via feature mapping
+    """
+    return predict_from_attack_metadata(attack_event)
+
+
 if __name__ == "__main__":
     # Example usage
     print("="*60)
-    print("ThreatFlux - Prediction Module Demo")
+    print("ThreatFlux - ML Prediction Module Demo")
     print("="*60)
     
-    # Test prediction
+    # Test prediction with real ML inference
     predictor = ThreatPredictor()
     
     if predictor.load_model():
-        # Example attack event
-        attack_event = {
-            'timestamp': '2026-02-09 14:30:00',
-            'source_ip': '192.168.1.100',
-            'attack_type': 'DDoS'
-        }
+        # Example attack events with different types
+        test_events = [
+            {
+                'timestamp': '2026-02-09 14:30:00',
+                'source_ip': '192.168.1.100',
+                'destination_ip': '10.0.0.1',
+                'attack_type': 'DDoS'
+            },
+            {
+                'timestamp': '2026-02-09 14:31:00',
+                'source_ip': '10.0.0.50',
+                'destination_ip': '10.0.0.1',
+                'attack_type': 'Port Scan'
+            },
+            {
+                'timestamp': '2026-02-09 14:32:00',
+                'source_ip': '172.16.0.200',
+                'destination_ip': '10.0.0.1',
+                'attack_type': 'SQL Injection'
+            }
+        ]
         
-        print("\nTesting prediction for attack event:")
-        print(f"  Attack Type: {attack_event['attack_type']}")
-        print(f"  Source IP: {attack_event['source_ip']}")
+        print("\nTesting ML-based predictions:\n")
         
-        result = predict_from_placeholder(attack_event)
-        
-        print("\nPrediction Results:")
-        print(f"  Prediction: {result['prediction']}")
-        print(f"  Confidence: {result['confidence']:.2%}")
-        print(f"  Attack Probability: {result['attack_probability']:.2%}")
-        print(f"  Risk Score: {result['risk_score']}/100")
+        for event in test_events:
+            print(f"Attack: {event['attack_type']} from {event['source_ip']}")
+            
+            result = predict_from_attack_metadata(event)
+            
+            print(f"  ML Prediction: {result['prediction']}")
+            print(f"  Confidence: {result['confidence']:.2%}")
+            print(f"  Attack Probability: {result['attack_probability']:.2%}")
+            print(f"  Risk Score: {result['risk_score']}/100")
+            print()
     else:
         print("\nModel not found. Please train models first:")
-        print("  python src/train_models.py")
+        print("  python train_cicids2017.py")
