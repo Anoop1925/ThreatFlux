@@ -1,176 +1,514 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="dark">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ThreatFlux - Cyber Threat Intelligence Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-</head>
-<body>
-    <!-- Header -->
-    <header class="header">
-        <div class="container">
-            <div class="header-content">
-                <h1 class="logo">
-                    <span class="logo-icon">🛡️</span>
-                    ThreatFlux
-                </h1>
-                <p class="subtitle">AI-Based Cyber Threat Intelligence Dashboard</p>
-            </div>
-            <div class="header-status">
-                <span class="ml-badge" title="Real ML Inference Active">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="12" cy="12" r="10"/>
-                        <path d="M12 6v6l4 2"/>
-                    </svg>
-                    ML Active
-                </span>
-                <span class="status-indicator" id="statusIndicator">
-                    <span class="status-dot"></span>
-                    Live
-                </span>
-                <span class="last-update" id="lastUpdate">Updated just now</span>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Dashboard -->
-    <main class="main-content">
-        <div class="container">
-            
-            <!-- Summary Cards -->
-            <section class="summary-section">
-                <h2 class="section-title">Threat Overview</h2>
-                <div class="summary-cards">
-                    <!-- Total Requests -->
-                    <div class="card summary-card">
-                        <div class="card-icon blue">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 2v20M2 12h20"/>
-                            </svg>
-                        </div>
-                        <div class="card-content">
-                            <p class="card-label">Total Requests</p>
-                            <h3 class="card-value" id="totalRequests">0</h3>
-                        </div>
-                    </div>
-
-                    <!-- Threats Detected -->
-                    <div class="card summary-card">
-                        <div class="card-icon red">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
-                                <line x1="12" y1="9" x2="12" y2="13"/>
-                                <line x1="12" y1="17" x2="12.01" y2="17"/>
-                            </svg>
-                        </div>
-                        <div class="card-content">
-                            <p class="card-label">Threats Detected</p>
-                            <h3 class="card-value" id="threatsDetected">0</h3>
-                        </div>
-                    </div>
-
-                    <!-- Most Active IP -->
-                    <div class="card summary-card">
-                        <div class="card-icon yellow">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <rect x="2" y="7" width="20" height="14" rx="2" ry="2"/>
-                                <path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/>
-                            </svg>
-                        </div>
-                        <div class="card-content">
-                            <p class="card-label">Most Active IP</p>
-                            <h3 class="card-value small" id="mostActiveIP">N/A</h3>
-                        </div>
-                    </div>
-
-                    <!-- Highest Risk -->
-                    <div class="card summary-card">
-                        <div class="card-icon purple">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M12 2l9 4.5v6c0 5.25-3.75 10.5-9 12-5.25-1.5-9-6.75-9-12v-6L12 2z"/>
-                            </svg>
-                        </div>
-                        <div class="card-content">
-                            <p class="card-label">Highest Risk Score</p>
-                            <h3 class="card-value" id="highestRisk">0</h3>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Charts Section -->
-            <section class="charts-section">
-                <div class="charts-grid">
-                    <!-- Timeline Chart -->
-                    <div class="card chart-card">
-                        <h3 class="card-title">Requests Over Time</h3>
-                        <div class="chart-container">
-                            <canvas id="timelineChart"></canvas>
-                        </div>
-                    </div>
-
-                    <!-- Attack Distribution Chart -->
-                    <div class="card chart-card">
-                        <h3 class="card-title">Attack Type Distribution</h3>
-                        <div class="chart-container">
-                            <canvas id="distributionChart"></canvas>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Threats Table -->
-            <section class="table-section">
-                <div class="card table-card">
-                    <div class="table-header">
-                        <h3 class="card-title">Live Threat Feed</h3>
-                        <button class="refresh-btn" onclick="refreshData()">
-                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M21.5 2v6h-6M2.5 22v-6h6M2 11.5a10 10 0 0118.8-4.3M22 12.5a10 10 0 01-18.8 4.2"/>
-                            </svg>
-                            Refresh
-                        </button>
-                    </div>
-                    <div class="table-wrapper">
-                        <table class="threats-table">
-                            <thead>
-                                <tr>
-                                    <th>Timestamp</th>
-                                    <th>Source IP</th>
-                                    <th>Attack Type</th>
-                                    <th>ML Prediction</th>
-                                    <th>Confidence</th>
-                                    <th>Risk Score</th>
-                                </tr>
-                            </thead>
-                            <tbody id="threatsTableBody">
-                                <!-- Data will be loaded dynamically -->
-                                <tr>
-                                    <td colspan="6" class="loading">Loading threats...</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </section>
-
-        </div>
-    </main>
-
-    <!-- Footer -->
-    <footer class="footer">
-        <div class="container">
-            <p>&copy; 2026 ThreatFlux | Final Year Computer Engineering Project</p>
-            <p class="footer-tech">Powered by Machine Learning & AI</p>
-        </div>
-    </footer>
-
-    <!-- Chart.js Library -->
+    <title>ThreatFlux - AI-Powered Cyber Threat Intelligence</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    
+    <!-- Chart.js -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
     
-    <!-- Main JavaScript -->
+    <!-- D3.js for Sunburst -->
+    <script src="https://d3js.org/d3.v7.min.js"></script>
+    
+    <!-- Particles.js -->
+    <script src="https://cdn.jsdelivr.net/npm/particles.js@2.0.0/particles.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        'cyber': {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        'dark': {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            850: '#182032',
+                            900: '#0f172a',
+                            950: '#020617',
+                        }
+                    },
+                    animation: {
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'float': 'float 6s ease-in-out infinite',
+                        'glow': 'glow 2s ease-in-out infinite alternate',
+                        'slide-up': 'slideUp 0.5s ease-out',
+                        'fade-in': 'fadeIn 0.6s ease-out',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        glow: {
+                            '0%': { boxShadow: '0 0 5px rgba(14, 165, 233, 0.5), 0 0 10px rgba(14, 165, 233, 0.3)' },
+                            '100%': { boxShadow: '0 0 10px rgba(14, 165, 233, 0.8), 0 0 20px rgba(14, 165, 233, 0.5)' },
+                        },
+                        slideUp: {
+                            '0%': { transform: 'translateY(20px)', opacity: '0' },
+                            '100%': { transform: 'translateY(0)', opacity: '1' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0' },
+                            '100%': { opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+            background-attachment: fixed;
+        }
+        
+        #particles-js {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            opacity: 0.3;
+        }
+        
+        .glass-effect {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(148, 163, 184, 0.1);
+        }
+        
+        .card-glow {
+            box-shadow: 0 4px 20px rgba(14, 165, 233, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .card-glow:hover {
+            box-shadow: 0 8px 30px rgba(14, 165, 233, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .stat-card {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, transparent, currentColor, transparent);
+            animation: shimmer 3s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+        
+        .threat-row {
+            transition: all 0.2s ease;
+        }
+        
+        .threat-row:hover {
+            background: rgba(59, 130, 246, 0.05);
+            transform: scale(1.01);
+        }
+        
+        .scroll-fade {
+            mask-image: linear-gradient(to bottom, transparent, black 20px, black calc(100% - 20px), transparent);
+        }
+        
+        /* Sunburst styles */
+        #sunburst-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 350px;
+        }
+        
+        .sunburst-slice {
+            cursor: pointer;
+            stroke: #1e293b;
+            transition: all 0.2s ease;
+        }
+        
+        .sunburst-slice:hover {
+            filter: brightness(1.2);
+        }
+        
+        .sunburst-text {
+            pointer-events: none;
+            fill: #e5e7eb;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        
+        .center-label {
+            pointer-events: none;
+        }
+        
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.5);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(59, 130, 246, 0.7);
+        }
+    </style>
+</head>
+<body class="bg-dark-900 text-gray-100 min-h-screen">
+    <!-- Particles Background -->
+    <div id="particles-js"></div>
+    
+    <!-- Main Container -->
+    <div class="relative z-10">
+        <!-- Header -->
+        <header class="glass-effect border-b border-gray-700/50 sticky top-0 z-50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+                <div class="flex items-center justify-between">
+                    <!-- Logo & Title -->
+                    <div class="flex items-center space-x-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-lg flex items-center justify-center shadow-lg shadow-cyan-500/50 animate-float">
+                                <svg class="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <h1 class="text-2xl font-bold bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
+                                    ThreatFlux
+                                </h1>
+                                <p class="text-xs text-gray-400 font-medium">AI-Powered Cyber Threat Intelligence</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Status Indicators -->
+                    <div class="flex items-center space-x-4">
+                        <!-- ML Badge -->
+                        <div class="glass-effect px-4 py-2 rounded-lg flex items-center space-x-2 animate-pulse-slow">
+                            <div class="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full animate-ping"></div>
+                            <div class="w-2 h-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full absolute"></div>
+                            <span class="text-xs font-semibold text-purple-300 ml-2">ML ACTIVE</span>
+                        </div>
+                        
+                        <!-- Live Status -->
+                        <div class="glass-effect px-4 py-2 rounded-lg flex items-center space-x-2">
+                            <div class="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                            <span class="text-xs font-semibold text-green-300">LIVE</span>
+                        </div>
+                        
+                        <!-- Last Update -->
+                        <div class="hidden sm:flex items-center space-x-2 text-xs text-gray-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span id="lastUpdate">Updated just now</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 animate-fade-in">
+                <!-- Total Requests -->
+                <div class="stat-card glass-effect rounded-xl p-6 card-glow text-cyan-400">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-cyan-500/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                            </svg>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-400 font-medium mb-1">Total Requests</p>
+                            <h3 class="text-3xl font-bold text-white" id="totalRequests">0</h3>
+                        </div>
+                    </div>
+                    <div class="flex items-center text-xs text-cyan-300">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                        <span>Network Activity</span>
+                    </div>
+                </div>
+                
+                <!-- Threats Detected -->
+                <div class="stat-card glass-effect rounded-xl p-6 card-glow text-red-400">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-red-500/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                            </svg>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-400 font-medium mb-1">Threats Detected</p>
+                            <h3 class="text-3xl font-bold text-white" id="threatsDetected">0</h3>
+                        </div>
+                    </div>
+                    <div class="flex items-center text-xs text-red-300">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                        </svg>
+                        <span>Active Threats</span>
+                    </div>
+                </div>
+                
+                <!-- Most Active IP -->
+                <div class="stat-card glass-effect rounded-xl p-6 card-glow text-yellow-400">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-yellow-500/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-yellow-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9"/>
+                            </svg>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-400 font-medium mb-1">Most Active IP</p>
+                            <h3 class="text-lg font-mono font-bold text-white" id="mostActiveIP">N/A</h3>
+                        </div>
+                    </div>
+                    <div class="flex items-center text-xs text-yellow-300">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                        <span>Top Source</span>
+                    </div>
+                </div>
+                
+                <!-- Highest Risk Score -->
+                <div class="stat-card glass-effect rounded-xl p-6 card-glow text-purple-400">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="w-12 h-12 bg-purple-500/20 rounded-lg flex items-center justify-center">
+                            <svg class="w-6 h-6 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-sm text-gray-400 font-medium mb-1">Highest Risk</p>
+                            <h3 class="text-3xl font-bold text-white" id="highestRisk">0</h3>
+                        </div>
+                    </div>
+                    <div class="flex items-center text-xs text-purple-300">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        <span>Risk Assessment</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 animate-slide-up">
+                <!-- Timeline Chart -->
+                <div class="glass-effect rounded-xl p-6 card-glow">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold text-gray-100 flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                            </svg>
+                            Requests Timeline
+                        </h3>
+                        <span class="text-xs text-gray-400 font-medium">Last 24 Hours</span>
+                    </div>
+                    <div class="h-48 mb-3">
+                        <canvas id="timelineChart"></canvas>
+                    </div>
+                    <!-- Timeline Stats -->
+                    <div class="space-y-3 mt-3">
+                        <!-- Row 1: Primary Stats -->
+                        <div class="grid grid-cols-3 gap-3 pt-3 border-t border-gray-700/30">
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 mb-1">Peak Activity</p>
+                                <p class="text-sm font-bold text-cyan-300" id="peakTime">--</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 mb-1">Avg/Hour</p>
+                                <p class="text-sm font-bold text-green-300" id="avgPerHour">--</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 mb-1">Total Today</p>
+                                <p class="text-sm font-bold text-purple-300" id="totalToday">--</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Row 2: Additional Insights -->
+                        <div class="grid grid-cols-3 gap-3 pt-3 border-t border-gray-700/30">
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 mb-1">Threat Rate</p>
+                                <div class="flex items-center justify-center gap-1">
+                                    <p class="text-sm font-bold text-red-400" id="threatRate">--</p>
+                                    <svg class="w-3 h-3 text-red-400" id="threatTrend" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                                    </svg>
+                                </div>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 mb-1">Detection Rate</p>
+                                <p class="text-sm font-bold text-green-400" id="detectionRate">--</p>
+                            </div>
+                            <div class="text-center">
+                                <p class="text-xs text-gray-500 mb-1">Response Time</p>
+                                <p class="text-sm font-bold text-blue-400" id="responseTime">&lt;1s</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Sunburst Chart -->
+                <div class="glass-effect rounded-xl p-6 card-glow">
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-lg font-bold text-gray-100 flex items-center">
+                            <svg class="w-5 h-5 mr-2 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
+                            </svg>
+                            Attack Distribution
+                        </h3>
+                        <span class="text-xs text-gray-400 font-medium">By Category</span>
+                    </div>
+                    <div class="flex gap-4">
+                        <!-- Sunburst Visualization -->
+                        <div id="sunburst-container" class="flex-1"></div>
+                        <!-- Legend -->
+                        <div id="sunburst-legend" class="w-48 space-y-2 overflow-y-auto scroll-fade" style="max-height: 320px;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Threats Table -->
+            <div class="glass-effect rounded-xl p-6 card-glow animate-fade-in">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-bold text-gray-100 flex items-center">
+                        <svg class="w-5 h-5 mr-2 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        Live Threat Feed
+                    </h3>
+                    <button onclick="refreshData()" class="glass-effect px-4 py-2 rounded-lg text-sm font-medium text-cyan-300 hover:text-cyan-200 transition-all hover:scale-105 flex items-center space-x-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Refresh</span>
+                    </button>
+                </div>
+                
+                <div class="overflow-x-auto scroll-fade">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-700/50">
+                                <th class="text-left py-3 px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Timestamp</th>
+                                <th class="text-left py-3 px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Source IP</th>
+                                <th class="text-left py-3 px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Attack Type</th>
+                                <th class="text-left py-3 px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">ML Prediction</th>
+                                <th class="text-left py-3 px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Confidence</th>
+                                <th class="text-left py-3 px-4 text-xs font-semibold text-gray-400 uppercase tracking-wider">Risk Score</th>
+                            </tr>
+                        </thead>
+                        <tbody id="threatsTableBody" class="divide-y divide-gray-700/30">
+                            <tr>
+                                <td colspan="6" class="py-8 text-center text-gray-500">
+                                    <div class="animate-pulse">Loading threats...</div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination Controls -->
+                <div class="flex items-center justify-between mt-6 pt-4 border-t border-gray-700/30">
+                    <div class="text-sm text-gray-400">
+                        Showing <span id="pageStart" class="text-cyan-300 font-semibold">1</span> - <span id="pageEnd" class="text-cyan-300 font-semibold">20</span> of <span id="totalThreats" class="text-cyan-300 font-semibold">0</span> threats
+                    </div>
+                    
+                    <div class="flex items-center gap-2">
+                        <!-- Previous Button -->
+                        <button id="prevBtn" onclick="changePage(currentPage - 1)" class="glass-effect px-3 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-cyan-300 transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100" disabled>
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                        </button>
+                        
+                        <!-- Page Numbers -->
+                        <div id="pageNumbers" class="flex items-center gap-1">
+                            <!-- Dynamic page buttons will be inserted here -->
+                        </div>
+                        
+                        <!-- Next Button -->
+                        <button id="nextBtn" onclick="changePage(currentPage + 1)" class="glass-effect px-3 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-cyan-300 transition-all hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:scale-100">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <!-- Footer -->
+        <footer class="glass-effect border-t border-gray-700/50 mt-12 py-6">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex flex-col sm:flex-row items-center justify-between space-y-2 sm:space-y-0">
+                    <p class="text-sm text-gray-400">&copy; 2026 ThreatFlux | Final Year Computer Engineering Project</p>
+                    <p class="text-xs text-gray-500 font-medium flex items-center">
+                        <svg class="w-4 h-4 mr-1 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                        Powered by Machine Learning & AI
+                    </p>
+                </div>
+            </div>
+        </footer>
+    </div>
+    
     <script>
         // Configuration
         const API_BASE_URL = '';
@@ -178,9 +516,56 @@
 
         // Charts
         let timelineChart = null;
-        let distributionChart = null;
+        let sunburstData = null;
+        let globalStats = { total_requests: 0, threats_detected: 0 }; // Store global stats
+        
+        // Pagination
+        let currentPage = 1;
+        let totalPages = 1;
+        let allThreats = []; // Store all threats for client-side pagination
+        const ITEMS_PER_PAGE = 20;
 
-        // Utility: Format timestamp
+        // Initialize Particles.js
+        particlesJS('particles-js', {
+            particles: {
+                number: { value: 80, density: { enable: true, value_area: 800 } },
+                color: { value: '#0ea5e9' },
+                shape: { type: 'circle' },
+                opacity: { value: 0.3, random: true },
+                size: { value: 3, random: true },
+                line_linked: {
+                    enable: true,
+                    distance: 150,
+                    color: '#0ea5e9',
+                    opacity: 0.2,
+                    width: 1
+                },
+                move: {
+                    enable: true,
+                    speed: 1,
+                    direction: 'none',
+                    random: true,
+                    straight: false,
+                    out_mode: 'out',
+                    bounce: false
+                }
+            },
+            interactivity: {
+                detect_on: 'canvas',
+                events: {
+                    onhover: { enable: true, mode: 'grab' },
+                    onclick: { enable: true, mode: 'push' },
+                    resize: true
+                },
+                modes: {
+                    grab: { distance: 140, line_linked: { opacity: 0.5 } },
+                    push: { particles_nb: 4 }
+                }
+            },
+            retina_detect: true
+        });
+
+        // Utility Functions
         function formatTimestamp(timestamp) {
             const date = new Date(timestamp);
             return date.toLocaleString('en-US', {
@@ -191,15 +576,21 @@
             });
         }
 
-        // Utility: Get risk badge class
         function getRiskClass(score) {
-            if (score >= 80) return 'risk-critical';
-            if (score >= 60) return 'risk-high';
-            if (score >= 40) return 'risk-medium';
-            return 'risk-low';
+            if (score >= 80) return 'bg-red-500/20 text-red-300 border border-red-500/30';
+            if (score >= 60) return 'bg-orange-500/20 text-orange-300 border border-orange-500/30';
+            if (score >= 40) return 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30';
+            return 'bg-green-500/20 text-green-300 border border-green-500/30';
         }
 
-        // Fetch statistics
+        function getConfidenceClass(confidence) {
+            if (confidence >= 0.9) return 'bg-green-500/20 text-green-300 border border-green-500/30';
+            if (confidence >= 0.7) return 'bg-blue-500/20 text-blue-300 border border-blue-500/30';
+            if (confidence >= 0.5) return 'bg-yellow-500/20 text-yellow-300 border border-yellow-500/30';
+            return 'bg-red-500/20 text-red-300 border border-red-500/30';
+        }
+
+        // Fetch Statistics
         async function fetchStatistics() {
             try {
                 const response = await fetch(`${API_BASE_URL}/api/statistics`);
@@ -207,38 +598,141 @@
                 
                 if (result.success) {
                     const data = result.data;
-                    document.getElementById('totalRequests').textContent = data.total_requests || 0;
-                    document.getElementById('threatsDetected').textContent = data.threats_detected || 0;
+                    globalStats = data; // Store for other calculations
+                    animateValue('totalRequests', 0, data.total_requests || 0, 1000);
+                    animateValue('threatsDetected', 0, data.threats_detected || 0, 1000);
                     document.getElementById('mostActiveIP').textContent = data.most_active_ip || 'N/A';
-                    document.getElementById('highestRisk').textContent = data.highest_risk || 0;
+                    animateValue('highestRisk', 0, data.highest_risk || 0, 1000);
+                    
+                    // Update detection rate
+                    const detectionRate = data.total_requests > 0 
+                        ? ((data.threats_detected / data.total_requests) * 100).toFixed(1)
+                        : '0.0';
+                    document.getElementById('detectionRate').textContent = detectionRate + '%';
                 }
             } catch (error) {
                 console.error('Error fetching statistics:', error);
             }
         }
 
-        // Fetch threats
+        // Animate number counter
+        function animateValue(id, start, end, duration) {
+            const element = document.getElementById(id);
+            const range = end - start;
+            const increment = range / (duration / 16);
+            let current = start;
+            
+            const timer = setInterval(() => {
+                current += increment;
+                if ((increment > 0 && current >= end) || (increment < 0 && current <= end)) {
+                    current = end;
+                    clearInterval(timer);
+                }
+                element.textContent = Math.round(current);
+            }, 16);
+        }
+
+        // Fetch Threats
         async function fetchThreats() {
             try {
-                const response = await fetch(`${API_BASE_URL}/api/threats?limit=50`);
+                const response = await fetch(`${API_BASE_URL}/api/threats?limit=1000`); // Fetch more for pagination
                 const result = await response.json();
                 
                 if (result.success) {
-                    updateThreatsTable(result.data);
+                    allThreats = result.data || [];
+                    totalPages = Math.ceil(allThreats.length / ITEMS_PER_PAGE);
+                    currentPage = 1; // Reset to first page
+                    updateThreatsTablePaginated();
+                    updatePaginationControls();
                 }
             } catch (error) {
                 console.error('Error fetching threats:', error);
                 document.getElementById('threatsTableBody').innerHTML = 
-                    '<tr><td colspan="6" class="error">Error loading threats</td></tr>';
+                    '<tr><td colspan="6" class="py-8 text-center text-red-400">Error loading threats</td></tr>';
             }
         }
+        
+        // Update table with paginated data
+        function updateThreatsTablePaginated() {
+            const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+            const endIndex = startIndex + ITEMS_PER_PAGE;
+            const pageThreats = allThreats.slice(startIndex, endIndex);
+            
+            updateThreatsTable(pageThreats);
+            
+            // Update pagination info
+            document.getElementById('totalThreats').textContent = allThreats.length;
+            document.getElementById('pageStart').textContent = allThreats.length > 0 ? startIndex + 1 : 0;
+            document.getElementById('pageEnd').textContent = Math.min(endIndex, allThreats.length);
+        }
+        
+        // Change page
+        function changePage(page) {
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            updateThreatsTablePaginated();
+            updatePaginationControls();
+        }
+        
+        // Update pagination controls
+        function updatePaginationControls() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const pageNumbersContainer = document.getElementById('pageNumbers');
+            
+            // Enable/disable prev/next buttons
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === totalPages || totalPages === 0;
+            
+            // Generate page number buttons
+            pageNumbersContainer.innerHTML = '';
+            
+            if (totalPages === 0) return;
+            
+            // Calculate which page numbers to show
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+            
+            // Always show first page
+            if (startPage > 1) {
+                addPageButton(1);
+                if (startPage > 2) {
+                    pageNumbersContainer.innerHTML += '<span class="px-2 text-gray-500">...</span>';
+                }
+            }
+            
+            // Show page numbers
+            for (let i = startPage; i <= endPage; i++) {
+                addPageButton(i);
+            }
+            
+            // Always show last page
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    pageNumbersContainer.innerHTML += '<span class="px-2 text-gray-500">...</span>';
+                }
+                addPageButton(totalPages);
+            }
+        }
+        
+        // Add page button
+        function addPageButton(pageNum) {
+            const pageNumbersContainer = document.getElementById('pageNumbers');
+            const button = document.createElement('button');
+            button.onclick = () => changePage(pageNum);
+            button.className = pageNum === currentPage 
+                ? 'glass-effect px-3 py-1.5 rounded-lg text-sm font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/30'
+                : 'glass-effect px-3 py-1.5 rounded-lg text-sm font-medium text-gray-400 hover:text-cyan-300 transition-all hover:scale-105';
+            button.textContent = pageNum;
+            pageNumbersContainer.appendChild(button);
+        }
 
-        // Update threats table
+        // Update Threats Table
         function updateThreatsTable(threats) {
             const tbody = document.getElementById('threatsTableBody');
             
             if (!threats || threats.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" class="no-data">No threats detected yet</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-gray-500">No threats detected yet</td></tr>';
                 return;
             }
 
@@ -248,30 +742,33 @@
                 const mlPrediction = threat.ml_prediction || 'N/A';
                 const confidencePercent = (confidence * 100).toFixed(1);
                 
-                // Add confidence class based onlevel
-                let confidenceClass = '';
-                if (confidence >= 0.9) confidenceClass = 'conf-high';
-                else if (confidence >= 0.7) confidenceClass = 'conf-medium';
-                else if (confidence >= 0.5) confidenceClass = 'conf-low';
-                else confidenceClass = 'conf-very-low';
-                
                 return `
-                <tr>
-                    <td>${formatTimestamp(threat.timestamp)}</td>
-                    <td><code>${threat.source_ip}</code></td>
-                    <td><span class="attack-type">${threat.attack_type}</span></td>
-                    <td>
-                        <span class="prediction ${mlPrediction === 'Attack' ? 'pred-attack' : 'pred-benign'}">
+                <tr class="threat-row">
+                    <td class="py-3 px-4 text-sm text-gray-300">${formatTimestamp(threat.timestamp)}</td>
+                    <td class="py-3 px-4">
+                        <code class="text-sm font-mono bg-gray-800/50 px-2 py-1 rounded text-cyan-300">${threat.source_ip}</code>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                            ${threat.attack_type}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full ${
+                            mlPrediction === 'Attack' 
+                                ? 'bg-red-500/20 text-red-300 border border-red-500/30' 
+                                : 'bg-green-500/20 text-green-300 border border-green-500/30'
+                        }">
                             ${mlPrediction}
                         </span>
                     </td>
-                    <td>
-                        <span class="confidence-badge ${confidenceClass}" title="ML Confidence from XGBoost Model">
+                    <td class="py-3 px-4">
+                        <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full ${getConfidenceClass(confidence)}" title="ML Confidence">
                             ${confidencePercent}%
                         </span>
                     </td>
-                    <td>
-                        <span class="risk-badge ${getRiskClass(riskScore)}" title="Risk Score: ${riskScore.toFixed(1)}/100">
+                    <td class="py-3 px-4">
+                        <span class="inline-block px-3 py-1 text-xs font-semibold rounded-full ${getRiskClass(riskScore)}" title="Risk Score">
                             ${riskScore.toFixed(1)}
                         </span>
                     </td>
@@ -279,7 +776,7 @@
             `}).join('');
         }
 
-        // Fetch timeline data
+        // Fetch Timeline
         async function fetchTimeline() {
             try {
                 const response = await fetch(`${API_BASE_URL}/api/timeline`);
@@ -293,12 +790,57 @@
             }
         }
 
-        // Update timeline chart
+        // Update Timeline Chart
         function updateTimelineChart(data) {
             const ctx = document.getElementById('timelineChart').getContext('2d');
             
             if (timelineChart) {
                 timelineChart.destroy();
+            }
+
+            const gradient = ctx.createLinearGradient(0, 0, 0, 300);
+            gradient.addColorStop(0, 'rgba(14, 165, 233, 0.5)');
+            gradient.addColorStop(1, 'rgba(14, 165, 233, 0)');
+
+            // Calculate statistics
+            const counts = data.counts || [];
+            const timestamps = data.timestamps || [];
+            
+            if (counts.length > 0) {
+                const maxCount = Math.max(...counts);
+                const peakIndex = counts.indexOf(maxCount);
+                const peakDate = new Date(timestamps[peakIndex]);
+                const avgCount = counts.reduce((a, b) => a + b, 0) / counts.length;
+                const totalCount = counts.reduce((a, b) => a + b, 0);
+                
+                document.getElementById('peakTime').textContent = peakDate.toLocaleString('en-US', { hour: '2-digit', minute: '2-digit' });
+                document.getElementById('avgPerHour').textContent = avgCount.toFixed(1);
+                document.getElementById('totalToday').textContent = totalCount;
+                
+                // Calculate threat rate (threats per 100 requests)
+                const threatRate = globalStats.total_requests > 0 
+                    ? ((globalStats.threats_detected / globalStats.total_requests) * 100).toFixed(1)
+                    : '0.0';
+                document.getElementById('threatRate').textContent = threatRate + '%';
+                
+                // Update trend icon based on recent activity
+                const recentActivity = counts.slice(-3).reduce((a, b) => a + b, 0) / 3;
+                const olderActivity = counts.slice(0, -3).reduce((a, b) => a + b, 0) / (counts.length - 3);
+                const trendIcon = document.getElementById('threatTrend');
+                
+                if (recentActivity > olderActivity * 1.2) {
+                    // Trending up
+                    trendIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>';
+                    trendIcon.className = 'w-3 h-3 text-red-400';
+                } else if (recentActivity < olderActivity * 0.8) {
+                    // Trending down
+                    trendIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 17h8m0 0V9m0 8l-8-8-4 4-6-6"/>';
+                    trendIcon.className = 'w-3 h-3 text-green-400';
+                } else {
+                    // Stable
+                    trendIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14"/>';
+                    trendIcon.className = 'w-3 h-3 text-yellow-400';
+                }
             }
 
             timelineChart = new Chart(ctx, {
@@ -311,72 +853,284 @@
                     datasets: [{
                         label: 'Requests',
                         data: data.counts,
-                        borderColor: '#3b82f6',
-                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderColor: '#0ea5e9',
+                        backgroundColor: gradient,
                         tension: 0.4,
-                        fill: true
+                        fill: true,
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointBackgroundColor: '#0ea5e9',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointHoverRadius: 6
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
                     plugins: {
-                        legend: { display: false }
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: 'rgba(30, 41, 59, 0.9)',
+                            titleColor: '#e5e7eb',
+                            bodyColor: '#e5e7eb',
+                            borderColor: '#0ea5e9',
+                            borderWidth: 1,
+                            padding: 12,
+                            displayColors: false
+                        }
                     },
                     scales: {
-                        y: { beginAtZero: true }
+                        x: {
+                            grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                            ticks: { color: '#94a3b8', font: { size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(148, 163, 184, 0.1)' },
+                            ticks: { color: '#94a3b8', font: { size: 11 } }
+                        }
                     }
                 }
             });
         }
 
-        // Fetch attack distribution
+        // Fetch Distribution
         async function fetchDistribution() {
             try {
                 const response = await fetch(`${API_BASE_URL}/api/attack-distribution`);
                 const result = await response.json();
                 
                 if (result.success) {
-                    updateDistributionChart(result.data);
+                    updateSunburstChart(result.data);
                 }
             } catch (error) {
                 console.error('Error fetching distribution:', error);
             }
         }
 
-        // Update distribution chart
-        function updateDistributionChart(data) {
-            const ctx = document.getElementById('distributionChart').getContext('2d');
+        // Update Sunburst Chart
+        function updateSunburstChart(data) {
+            const container = document.getElementById('sunburst-container');
+            const legendContainer = document.getElementById('sunburst-legend');
+            container.innerHTML = '';
+            legendContainer.innerHTML = '';
             
-            if (distributionChart) {
-                distributionChart.destroy();
+            if (!data.labels || data.labels.length === 0) {
+                container.innerHTML = '<div class="text-center text-gray-500 py-12">No attack data available</div>';
+                return;
             }
 
-            const colors = [
-                '#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6', '#ec4899'
-            ];
+            // Build hierarchical data
+            const hierarchicalData = {
+                name: 'Attacks',
+                children: []
+            };
 
-            distributionChart = new Chart(ctx, {
-                type: 'doughnut',
-                data: {
-                    labels: data.labels,
-                    datasets: [{
-                        data: data.values,
-                        backgroundColor: colors,
-                        borderWidth: 2,
-                        borderColor: '#1a1d29'
-                    }]
-                },
-                options: {
-                    responsive: true,
-                    maintainAspectRatio: false,
-                    plugins: {
-                        legend: {
-                            position: 'right',
-                            labels: { color: '#e5e7eb' }
-                        }
+            // Categorize attacks
+            const categories = {
+                'Network': ['DDoS', 'DoS', 'Port Scan', 'Port Scanning'],
+                'Web': ['SQL Injection', 'XSS', 'Web Attack'],
+                'Authentication': ['Brute Force', 'Bruteforce'],
+                'Advanced': ['Infiltration', 'Bots', 'Botnet']
+            };
+
+            const categoryData = {};
+            
+            // Initialize categories
+            Object.keys(categories).forEach(cat => {
+                categoryData[cat] = { name: cat, children: [], value: 0 };
+            });
+
+            // Assign attacks to categories
+            data.labels.forEach((label, index) => {
+                const value = data.values[index];
+                let found = false;
+
+                for (const [category, attacks] of Object.entries(categories)) {
+                    if (attacks.some(attack => label.toLowerCase().includes(attack.toLowerCase()))) {
+                        categoryData[category].children.push({ name: label, value: value });
+                        categoryData[category].value += value;
+                        found = true;
+                        break;
                     }
                 }
+
+                if (!found) {
+                    if (!categoryData['Other']) {
+                        categoryData['Other'] = { name: 'Other', children: [], value: 0 };
+                    }
+                    categoryData['Other'].children.push({ name: label, value: value });
+                    categoryData['Other'].value += value;
+                }
+            });
+
+            // Add non-empty categories to hierarchical data
+            Object.values(categoryData).forEach(cat => {
+                if (cat.children.length > 0) {
+                    hierarchicalData.children.push(cat);
+                }
+            });
+
+            // Calculate total for percentages
+            const totalAttacks = data.values.reduce((a, b) => a + b, 0);
+
+            // Create sunburst
+            const width = 350;
+            const height = 350;
+            const radius = Math.min(width, height) / 2 - 10;
+
+            const color = d3.scaleOrdinal()
+                .domain(['Network', 'Web', 'Authentication', 'Advanced', 'Other'])
+                .range(['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6']);
+
+            const svg = d3.select(container)
+                .append('svg')
+                .attr('width', width)
+                .attr('height', height)
+                .append('g')
+                .attr('transform', `translate(${width / 2},${height / 2})`);
+
+            const partition = d3.partition()
+                .size([2 * Math.PI, radius]);
+
+            const root = d3.hierarchy(hierarchicalData)
+                .sum(d => d.value);
+
+            partition(root);
+
+            const arc = d3.arc()
+                .startAngle(d => d.x0)
+                .endAngle(d => d.x1)
+                .innerRadius(d => d.y0 + 40)
+                .outerRadius(d => d.y1);
+
+            // Store references for highlighting
+            let currentHighlight = null;
+
+            svg.selectAll('path')
+                .data(root.descendants())
+                .enter()
+                .append('path')
+                .attr('class', 'sunburst-slice')
+                .attr('d', arc)
+                .style('fill', d => {
+                    if (d.depth === 0) return 'transparent';
+                    if (d.depth === 1) return color(d.data.name);
+                    return d3.color(color(d.parent.data.name)).brighter(0.5);
+                })
+                .style('opacity', 0.85)
+                .style('stroke-width', 1.5)
+                .on('mouseover', function(event, d) {
+                    if (d.depth === 0) return;
+                    
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .style('opacity', 1)
+                        .style('stroke-width', 2);
+                    
+                    currentHighlight = this;
+                    
+                    // Show tooltip
+                    const percentage = ((d.value / totalAttacks) * 100).toFixed(1);
+                    const tooltip = d3.select('body')
+                        .append('div')
+                        .attr('class', 'absolute bg-gray-800 text-white px-4 py-2 rounded-lg shadow-xl text-sm z-50 border border-cyan-500/30')
+                        .style('left', (event.pageX + 15) + 'px')
+                        .style('top', (event.pageY - 10) + 'px')
+                        .style('pointer-events', 'none')
+                        .html(`<div class="font-bold text-cyan-300 mb-1">${d.data.name}</div><div class="text-gray-300">Count: <span class="font-semibold">${d.value}</span></div><div class="text-gray-400 text-xs mt-1">${percentage}% of total</div>`);
+                })
+                .on('mouseout', function() {
+                    d3.select(this)
+                        .transition()
+                        .duration(200)
+                        .style('opacity', 0.85)
+                        .style('stroke-width', 1.5);
+                    
+                    currentHighlight = null;
+                    d3.selectAll('.absolute.bg-gray-800').remove();
+                });
+
+            // Add center label
+            const centerGroup = svg.append('g')
+                .attr('class', 'center-label');
+            
+            centerGroup.append('text')
+                .attr('text-anchor', 'middle')
+                .attr('dy', '-0.5em')
+                .style('font-size', '32px')
+                .style('font-weight', '800')
+                .style('fill', '#0ea5e9')
+                .text(totalAttacks);
+            
+            centerGroup.append('text')
+                .attr('text-anchor', 'middle')
+                .attr('dy', '1.2em')
+                .style('font-size', '11px')
+                .style('font-weight', '600')
+                .style('fill', '#94a3b8')
+                .text('Total Attacks');
+
+            // Create Legend
+            const legendData = [];
+            
+            // Add categories and their attacks
+            hierarchicalData.children.forEach(category => {
+                const catColor = color(category.name);
+                const percentage = ((category.value / totalAttacks) * 100).toFixed(1);
+                
+                legendData.push({
+                    type: 'category',
+                    name: category.name,
+                    value: category.value,
+                    percentage: percentage,
+                    color: catColor
+                });
+                
+                category.children.forEach(attack => {
+                    const attackPercentage = ((attack.value / totalAttacks) * 100).toFixed(1);
+                    legendData.push({
+                        type: 'attack',
+                        name: attack.name,
+                        value: attack.value,
+                        percentage: attackPercentage,
+                        color: d3.color(catColor).brighter(0.5)
+                    });
+                });
+            });
+
+            // Render legend
+            legendData.forEach((item, index) => {
+                const legendItem = document.createElement('div');
+                
+                if (item.type === 'category') {
+                    legendItem.className = 'flex items-center justify-between py-2 px-3 rounded-lg bg-gray-800/30 mt-2';
+                    legendItem.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <div class="w-3 h-3 rounded-sm" style="background-color: ${item.color};"></div>
+                            <span class="text-xs font-bold text-gray-200">${item.name}</span>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-xs font-semibold text-gray-300">${item.value}</div>
+                            <div class="text-[10px] text-gray-500">${item.percentage}%</div>
+                        </div>
+                    `;
+                } else {
+                    legendItem.className = 'flex items-center justify-between py-1.5 px-3 ml-4 rounded hover:bg-gray-800/20 transition-colors cursor-pointer';
+                    legendItem.innerHTML = `
+                        <div class="flex items-center gap-2">
+                            <div class="w-2 h-2 rounded-full" style="background-color: ${item.color};"></div>
+                            <span class="text-[11px] text-gray-400">${item.name}</span>
+                        </div>
+                        <div class="text-right">
+                            <div class="text-[11px] font-medium text-gray-400">${item.value}</div>
+                        </div>
+                    `;
+                }
+                
+                legendContainer.appendChild(legendItem);
             });
         }
 
@@ -396,7 +1150,7 @@
 
         // Initialize dashboard
         async function initDashboard() {
-            console.log('Initializing ThreatFlux Dashboard...');
+            console.log('Initializing ThreatFlux Modern Dashboard...');
             await refreshData();
             
             // Auto-refresh
