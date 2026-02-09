@@ -23,7 +23,7 @@ CORS(app)
 
 # Initialize clients
 db_client = SupabaseClient()
-predictor = ThreatPredictor()
+predictor = ThreatPredictor(model_path='backend/model.pkl')
 
 # Load ML model on startup
 print("Loading ML model...")

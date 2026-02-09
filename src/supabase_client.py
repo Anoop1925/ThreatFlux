@@ -4,7 +4,8 @@ Handles connection and operations with Supabase PostgreSQL database
 """
 
 import os
-from supabase import create_client, Client
+import httpx
+from postgrest import SyncPostgrestClient
 from dotenv import load_dotenv
 from datetime import datetime
 
@@ -22,6 +23,7 @@ class SupabaseClient:
         self.url = os.getenv('SUPABASE_URL')
         self.key = os.getenv('SUPABASE_KEY')
         self.client = None
+        self.headers = None
         
         if not self.url or not self.key:
             print("Warning: SUPABASE_URL or SUPABASE_KEY not set in .env file")
@@ -29,7 +31,19 @@ class SupabaseClient:
     def connect(self):
         """Establish connection to Supabase"""
         try:
-            self.client = create_client(self.url, self.key)
+            # Set up headers for authentication
+            self.headers = {
+                "apikey": self.key,
+                "Authorization": f"Bearer {self.key}"
+            }
+            
+            # Create PostgREST client
+            rest_url = f"{self.url}/rest/v1"
+            self.client = SyncPostgrestClient(
+                base_url=rest_url,
+                schema="public",
+                headers=self.headers
+            )
             print("Connected to Supabase successfully")
             return True
         except Exception as e:
@@ -52,8 +66,8 @@ class SupabaseClient:
             if not self.client:
                 self.connect()
             
-            # Query attack events
-            query = self.client.table('attack_events').select('*')
+            # Build query
+            query = self.client.from_("attack_events").select("*")
             
             # Apply ordering
             if ascending:
@@ -87,9 +101,9 @@ class SupabaseClient:
             if not self.client:
                 self.connect()
             
-            response = self.client.table('attack_events')\
-                .select('*')\
-                .eq('id', event_id)\
+            response = self.client.from_("attack_events")\
+                .select("*")\
+                .eq("id", event_id)\
                 .execute()
             
             if response.data:
@@ -114,7 +128,7 @@ class SupabaseClient:
             if not self.client:
                 self.connect()
             
-            response = self.client.table('attack_events')\
+            response = self.client.from_("attack_events")\
                 .insert(event_data)\
                 .execute()
             
@@ -139,9 +153,9 @@ class SupabaseClient:
             if not self.client:
                 self.connect()
             
-            response = self.client.table('attack_events')\
+            response = self.client.from_("attack_events")\
                 .update(prediction_data)\
-                .eq('id', event_id)\
+                .eq("id", event_id)\
                 .execute()
             
             return response.data[0] if response.data else None
@@ -162,21 +176,21 @@ class SupabaseClient:
                 self.connect()
             
             # Total events
-            total_response = self.client.table('attack_events')\
-                .select('id', count='exact')\
+            total_response = self.client.from_("attack_events")\
+                .select("id", count="exact")\
                 .execute()
-            total_requests = total_response.count if hasattr(total_response, 'count') else 0
+            total_requests = len(total_response.data) if total_response.data else 0
             
             # Threats detected (predicted as attack)
-            threats_response = self.client.table('attack_events')\
-                .select('id', count='exact')\
-                .eq('ml_prediction', 'Attack')\
+            threats_response = self.client.from_("attack_events")\
+                .select("id", count="exact")\
+                .eq("ml_prediction", "Attack")\
                 .execute()
-            threats_detected = threats_response.count if hasattr(threats_response, 'count') else 0
+            threats_detected = len(threats_response.data) if threats_response.data else 0
             
             # Most active source IP
-            ip_response = self.client.table('attack_events')\
-                .select('source_ip')\
+            ip_response = self.client.from_("attack_events")\
+                .select("source_ip")\
                 .execute()
             
             most_active_ip = 'N/A'
@@ -187,9 +201,9 @@ class SupabaseClient:
                     most_active_ip = ip_counts.most_common(1)[0][0]
             
             # Highest risk score
-            risk_response = self.client.table('attack_events')\
-                .select('risk_score')\
-                .order('risk_score', desc=True)\
+            risk_response = self.client.from_("attack_events")\
+                .select("risk_score")\
+                .order("risk_score", desc=True)\
                 .limit(1)\
                 .execute()
             
@@ -224,8 +238,8 @@ class SupabaseClient:
             if not self.client:
                 self.connect()
             
-            response = self.client.table('attack_events')\
-                .select('attack_type')\
+            response = self.client.from_("attack_events")\
+                .select("attack_type")\
                 .execute()
             
             if not response.data:

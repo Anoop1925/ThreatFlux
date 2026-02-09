@@ -15,7 +15,7 @@ class ThreatPredictor:
     Loads trained model and makes predictions on attack event data
     """
     
-    def __init__(self, model_path='models/xgboost_model.joblib'):
+    def __init__(self, model_path='backend/model.pkl'):
         """
         Initialize predictor with trained model
         
@@ -38,7 +38,7 @@ class ThreatPredictor:
             print(f"Model loaded from {self.model_path}")
             
             # Load feature columns
-            features_path = self.model_path.replace('.joblib', '_features.joblib')
+            features_path = self.model_path.replace('.pkl', '_features.pkl')
             if os.path.exists(features_path):
                 self.feature_columns = joblib.load(features_path)
                 print(f"Features loaded: {len(self.feature_columns)} columns")
